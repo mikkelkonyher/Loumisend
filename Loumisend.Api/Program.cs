@@ -10,6 +10,9 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+var uploadsPath = app.Configuration["StoredFilesPath"];
+Directory.CreateDirectory(uploadsPath);
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
