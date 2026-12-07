@@ -1,4 +1,6 @@
 using System.Net;
+using Loumisend.Api.Data;
+using Loumisend.Api.Models;
 using Microsoft.AspNetCore.Mvc;
     
 namespace Loumisend.Api.Controllers;
@@ -8,10 +10,14 @@ namespace Loumisend.Api.Controllers;
 public class UploadController : ControllerBase
 {
     private readonly IConfiguration _config;
+    private readonly AppDbcontext _context;
 
-    public UploadController(IConfiguration config)
+    public UploadController(
+        IConfiguration config,
+        AppDbcontext context)
     {
         _config = config;
+        _context = context;
     }
     [HttpPost]
     public async Task<ActionResult> Upload(IFormFile file)
@@ -28,6 +34,18 @@ public class UploadController : ControllerBase
             {
                 await file.CopyToAsync(stream);
             }
-            return Ok(new { storedFileName, fileName = file.FileName, size = file.Length, contentType = file.ContentType });
+
+            var storedFile = new StoredFile()
+            {
+                Id = storedFileName,
+                OriginalFileName = file.FileName,
+                ContentType = file.ContentType,
+                Size = file.Length,
+                CreatedAt = DateTime.UtcNow
+            };
+            
+            _context.StoredFiles.Add(storedFile);
+            await _context.SaveChangesAsync();
+            return Ok(storedFile);
     }
 }
