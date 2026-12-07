@@ -1,4 +1,6 @@
+using Loumisend.Api.Data;
 using Microsoft.AspNetCore.Mvc;
+
 
 namespace Loumisend.Api.Controllers;
 
@@ -7,17 +9,27 @@ namespace Loumisend.Api.Controllers;
 public class DownloadController : ControllerBase
 {
     private readonly IConfiguration _config;
-    public DownloadController(IConfiguration config)
+    private readonly AppDbcontext _context;
+    public DownloadController(
+        IConfiguration config,
+        AppDbcontext context)
     {
         _config = config;
+        _context = context;
     }
 
     [HttpGet("{storedFileName}")]
-    public IActionResult Download(string storedFileName)
+    public async Task<IActionResult> Download(string storedFileName)
     {
         if (Path.GetFileName(storedFileName) != storedFileName) //Sikrer at input kun er et filnavn uden mapper
         {
             return BadRequest();
+        }
+        
+        var storedFile = await _context.StoredFiles.FindAsync(storedFileName);
+        if (storedFile == null)
+        {
+            return NotFound();
         }
         
         var filePath = Path.Combine(_config["StoredFilesPath"], storedFileName);
@@ -28,6 +40,6 @@ public class DownloadController : ControllerBase
         }
         
         var fullPath = Path.GetFullPath(filePath);
-        return PhysicalFile(fullPath, "application/octet-stream"); // fortæller browseren at det er binær data
+        return PhysicalFile(fullPath, "application/octet-stream", storedFile.OriginalFileName); // fortæller browseren at det er binær data
     }
 }      
