@@ -29,6 +29,8 @@ public class UploadController : ControllerBase
 
         var storedFileName = Path.GetRandomFileName();
         var filePath = Path.Combine(_config["StoredFilesPath"], storedFileName);
+        var fileExpireDays = _config.GetValue<int>("FileExpiryDays", 7);
+        var createdAt = DateTime.UtcNow;
 
             await using (var stream = System.IO.File.Create(filePath))
             {
@@ -41,7 +43,8 @@ public class UploadController : ControllerBase
                 OriginalFileName = file.FileName,
                 ContentType = file.ContentType,
                 Size = file.Length,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = createdAt,
+                ExpiresAt =  createdAt.AddDays(fileExpireDays)
             };
             
             _context.StoredFiles.Add(storedFile);
@@ -55,7 +58,8 @@ public class UploadController : ControllerBase
                 DownloadUrl = downloadUrl,
                 OriginalFileName = storedFile.OriginalFileName,
                 Size = storedFile.Size,
-                ContentType = file.ContentType
+                ContentType = file.ContentType,
+                ExpiresAt = storedFile.ExpiresAt
 
             };
             

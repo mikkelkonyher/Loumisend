@@ -32,6 +32,11 @@ public class DownloadController : ControllerBase
             return NotFound();
         }
         
+        if (storedFile.ExpiresAt < DateTime.UtcNow)
+        {
+            return StatusCode(StatusCodes.Status410Gone);
+        }
+        
         var filePath = Path.Combine(_config["StoredFilesPath"], storedFileName);
 
         if (!System.IO.File.Exists(filePath))
