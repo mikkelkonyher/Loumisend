@@ -46,6 +46,19 @@ public class UploadController : ControllerBase
             
             _context.StoredFiles.Add(storedFile);
             await _context.SaveChangesAsync();
-            return Ok(storedFile);
+            
+            var baseUrl = _config["PublicBaseUrl"]?.TrimEnd('/');
+            var downloadUrl = $"{baseUrl}/api/download/{storedFile.Id}";
+
+            var uploadResponse = new UploadResponse()
+            {
+                DownloadUrl = downloadUrl,
+                OriginalFileName = storedFile.OriginalFileName,
+                Size = storedFile.Size,
+                ContentType = file.ContentType
+
+            };
+            
+            return Ok(uploadResponse);
     }
 }
