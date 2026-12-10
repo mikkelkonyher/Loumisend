@@ -1,5 +1,6 @@
 
 using Loumisend.Api.Data;
+using Loumisend.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -13,6 +14,8 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<AppDbcontext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.AddHostedService<ExpiredFileCleanupService>();
 
 var app = builder.Build();
 
