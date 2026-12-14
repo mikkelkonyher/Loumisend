@@ -2,7 +2,10 @@ using System.Net;
 using Loumisend.Api.Data;
 using Loumisend.Api.Models;
 using Microsoft.AspNetCore.Mvc;
-    
+using System.Security.Cryptography;
+using System.Text;
+using Loumisend.Api.Filters;
+
 namespace Loumisend.Api.Controllers;
 
 [ApiController]
@@ -20,8 +23,9 @@ public class UploadController : ControllerBase
         _context = context;
     }
     [HttpPost]
+    [RequireApiKey]
     public async Task<ActionResult> Upload(IFormFile file)
-    {
+    { 
         if (file.Length == 0)
         {
             return BadRequest("File is empty");
