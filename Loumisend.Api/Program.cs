@@ -22,6 +22,10 @@ var app = builder.Build();
 var uploadsPath = app.Configuration["StoredFilesPath"];
 Directory.CreateDirectory(uploadsPath);
 
+var apiKey = app.Configuration["ApiKey"]
+             ?? throw new InvalidOperationException("ApiKey is missing in config.");
+
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
