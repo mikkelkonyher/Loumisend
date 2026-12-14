@@ -12,4 +12,5 @@ public class AppDbcontext : DbContext
     }
 
     public DbSet<StoredFile> StoredFiles { get; set; }
+    public DbSet<PendingUpload>  PendingUploads { get; set; }
 }

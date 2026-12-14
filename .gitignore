@@ -488,8 +488,10 @@ $RECYCLE.BIN/
 
 # User uploaded files
 Loumisend.Api/uploads/
+Loumisend.Api/chunks/
 
 #Database
 *.db
 *.db-shm
 *.db-wal
+
