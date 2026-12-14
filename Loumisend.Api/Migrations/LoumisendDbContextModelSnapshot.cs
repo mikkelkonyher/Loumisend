@@ -15,12 +15,43 @@ partial class LoumisendDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209112943_AddExpiresAt";
+    public override string LastMigrationId => "20261214104341_AddPendingUploads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("Loumisend.Api.Models.PendingUpload", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("ChunkSize")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("OriginalFileName")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("TotalChunks")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("TotalSize")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("PendingUploads");
+            });
 
         modelBuilder.Entity("Loumisend.Api.Models.StoredFile", b =>
             {

@@ -19,11 +19,16 @@ builder.Services.AddHostedService<ExpiredFileCleanupService>();
 
 var app = builder.Build();
 
-var uploadsPath = app.Configuration["StoredFilesPath"];
+var uploadsPath = app.Configuration["StoredFilesPath"]
+                  ?? throw new InvalidOperationException("StoredFilesPath not set");
 Directory.CreateDirectory(uploadsPath);
 
 var apiKey = app.Configuration["ApiKey"]
              ?? throw new InvalidOperationException("ApiKey is missing in config.");
+
+var chunkStoragePath = app.Configuration["ChunkStoragePath"]
+                       ?? throw new InvalidOperationException("ChunkStoragePath missing in config.");
+Directory.CreateDirectory(chunkStoragePath);
 
 
 // Configure the HTTP request pipeline.
