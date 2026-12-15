@@ -61,4 +61,30 @@ public class ChunkedUploadController : ControllerBase
         return Ok(startUploadResponse);
     }
     
+    [HttpPut("{uploadId:guid}/chunks/{index:int}")]
+    [RequestSizeLimit(60_000_000)]
+    [Consumes("application/octet-stream")] 
+    public async Task<IActionResult> UploadChunk(Guid uploadId, int index)
+    {
+        var pendingUpload = await _context.PendingUploads.FindAsync(uploadId);
+        if (pendingUpload == null)
+        {
+            return NotFound();
+        }
+
+        if (index < 0 || index >= pendingUpload.TotalChunks)
+        {
+            return BadRequest();
+        }
+        
+        var chunkFilePath = Path.Combine(_config["ChunkStoragePath"]!,pendingUpload.Id.ToString(),$"chunk-{index}");
+
+        await using (var stream = System.IO.File.Create(chunkFilePath))
+        {
+            await Request.Body.CopyToAsync(stream);
+        }
+        
+        return NoContent();
+    }
+    
 }
