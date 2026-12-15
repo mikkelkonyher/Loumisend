@@ -87,4 +87,81 @@ public class ChunkedUploadController : ControllerBase
         return NoContent();
     }
     
+    [HttpPost("{uploadId:guid}/complete")]
+    public async Task<IActionResult> CompleteUpload(Guid uploadId)
+    {
+        var pendingUpload = await _context.PendingUploads.FindAsync(uploadId);
+        if (pendingUpload == null)
+        {
+            return NotFound();
+        }
+        
+        var chunkDirectory = Path.Combine(_config["ChunkStoragePath"]!, pendingUpload.Id.ToString());
+
+        for (var i = 0; i < pendingUpload.TotalChunks; i++)
+        {
+            var chunkPath = Path.Combine(chunkDirectory, $"chunk-{i}");
+
+            if (!System.IO.File.Exists(chunkPath))
+            {
+                return BadRequest($"Missing chunk {i}");
+            }
+        }
+        
+        var storedFileName = Path.GetRandomFileName();
+        var filePath = Path.Combine(_config["StoredFilesPath"]!, storedFileName);
+        var fileExpireDays = _config.GetValue<int>("FileExpiryDays", 7);
+        var createdAt = DateTime.UtcNow;
+
+        await using (var finalStream = System.IO.File.Create(filePath))
+        {
+            for (var i = 0; i < pendingUpload.TotalChunks; i++)
+            {
+                var chunkPath = Path.Combine(chunkDirectory, $"chunk-{i}");
+
+                await using var chunkStream = System.IO.File.OpenRead(chunkPath);
+                await chunkStream.CopyToAsync(finalStream);
+            }
+        }
+
+        var storedFile = new StoredFile()
+        {
+            Id = storedFileName,
+            OriginalFileName = pendingUpload.OriginalFileName,
+            ContentType = pendingUpload.ContentType,
+            Size = pendingUpload.TotalSize,
+            CreatedAt = createdAt,
+            ExpiresAt =  createdAt.AddDays(fileExpireDays)
+        };
+
+        var actualSize = new FileInfo(filePath).Length;
+
+        if (actualSize != pendingUpload.TotalSize)
+        {
+            System.IO.File.Delete(filePath);
+            return BadRequest($"Size mismatch: expected {pendingUpload.TotalSize}, got {actualSize}");
+        }
+            
+        _context.StoredFiles.Add(storedFile);
+        _context.PendingUploads.Remove(pendingUpload);
+        await _context.SaveChangesAsync();
+
+        Directory.Delete(chunkDirectory, recursive: true);
+            
+        var baseUrl = _config["PublicBaseUrl"]?.TrimEnd('/');
+        var downloadUrl = $"{baseUrl}/api/download/{storedFile.Id}";
+        
+        var uploadResponse = new UploadResponse()
+        {
+            DownloadUrl = downloadUrl,
+            OriginalFileName = storedFile.OriginalFileName,
+            Size = storedFile.Size,
+            ContentType = storedFile.ContentType,
+            ExpiresAt = storedFile.ExpiresAt
+
+        };
+        
+        return Ok(uploadResponse);
+    }
+    
 }
