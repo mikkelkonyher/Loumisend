@@ -19,6 +19,12 @@ builder.Services.AddHostedService<CleanupService>();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbcontext>();
+    db.Database.Migrate();
+}
+
 var uploadsPath = app.Configuration["StoredFilesPath"]
                   ?? throw new InvalidOperationException("StoredFilesPath not set");
 Directory.CreateDirectory(uploadsPath);
@@ -38,7 +44,10 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.MapControllers();
 
