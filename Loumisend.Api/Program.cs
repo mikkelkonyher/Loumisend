@@ -15,7 +15,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbcontext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 
-builder.Services.AddHostedService<ExpiredFileCleanupService>();
+builder.Services.AddHostedService<CleanupService>();
 
 var app = builder.Build();
 
