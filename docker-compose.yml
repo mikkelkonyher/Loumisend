@@ -1,0 +1,18 @@
+services:
+  loumisend:
+    build: .
+    container_name: loumisend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - StoredFilesPath=/data/uploads
+      - ChunkStoragePath=/data/chunks
+      - ConnectionStrings__Default=Data Source=/data/loumisend.db
+      - PublicBaseUrl=${PUBLIC_BASE_URL}
+      - ApiKey=${API_KEY}
+    volumes:
+      - loumisend-data:/data
+
+volumes:
+  loumisend-data:

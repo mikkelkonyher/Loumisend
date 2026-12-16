@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/uploads/
+**/chunks/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+.git/
+.idea/
+client/
+.env
