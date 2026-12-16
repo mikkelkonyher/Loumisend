@@ -32,6 +32,7 @@ public class CleanupService : BackgroundService
                 var context = scope.ServiceProvider.GetRequiredService<AppDbcontext>();
 
                 await CleanupExpiredFilesAsync(context, stoppingToken);
+                await CleanupAbandonedUploadsAsync(context, stoppingToken);
             }
             catch (Exception ex)
             {
@@ -61,6 +62,34 @@ public class CleanupService : BackgroundService
         if (expiredFiles.Count > 0)
         {
             _logger.LogInformation("Deleted {Count} expired files", expiredFiles.Count);
+        }
+    }
+
+    private async Task CleanupAbandonedUploadsAsync(AppDbcontext context, CancellationToken stoppingToken)
+    {
+        
+        var expiryHours = _config.GetValue<int>("PendingUploadExpiryHours", 24);
+        var cutoff = DateTime.UtcNow.AddHours(-expiryHours);
+        
+        var abandonedUploads = await context.PendingUploads
+                .Where(p => p.CreatedAt < cutoff)
+                .ToListAsync(stoppingToken);
+        
+        foreach (var pendingUpload in abandonedUploads)
+        {
+            var chunkDirectory = Path.Combine(_config["ChunkStoragePath"]!, pendingUpload.Id.ToString());
+            if (Directory.Exists(chunkDirectory))
+            {
+                Directory.Delete(chunkDirectory, recursive: true);
+            }
+        }
+        
+        context.PendingUploads.RemoveRange(abandonedUploads);
+        await context.SaveChangesAsync(stoppingToken);
+        
+        if (abandonedUploads.Count > 0)
+        {
+            _logger.LogInformation("Deleted {Count} abandoned uploads", abandonedUploads.Count);
         }
     }
 }
